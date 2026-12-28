@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+
+# CalSync runtime data (config, SQLite state, logs, synced .ics, backups)
+data/
+service.json
+
+# Local scratch / verification artifacts
+scratch/
+*.png
+
+# WorkBuddy workspace metadata (personal notes, logs)
+.workbuddy/
+
+# Local secrets / tooling
+.env
+.env.*
+*.local
+.coverage
+.mypy_cache/
