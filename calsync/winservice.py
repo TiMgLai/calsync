@@ -2,9 +2,19 @@
 
 Install from an elevated prompt::
 
-    .venv\\Scripts\\python.exe -m calsync.winservice --startup auto install
+    powershell -ExecutionPolicy Bypass -File scripts\\install-service.ps1
+
+or manually::
+
+    sc.exe create CalSyncService binPath= "\\"<venv>\\Scripts\\python.exe\\" \\"<project>\\calsync\\winservice.py\\"" start= auto
     sc.exe failure CalSyncService reset= 86400 actions= restart/5000/restart/10000/restart/30000
-    Start-Service CalSyncService
+    sc.exe start CalSyncService
+
+The service is hosted by ``python.exe`` running this file directly, so
+``sys.executable`` stays a real interpreter and child processes (vdirsyncer,
+secret lookup) work unchanged. pywin32's ``PythonService.exe`` loader is also
+supported: it imports this file by path as a top-level module, which is why the
+module avoids relative imports and repairs ``sys.path`` itself.
 
 Runtime settings are read from ``service.json`` in the project root (written by
 ``scripts/install-service.ps1``), with environment variables taking precedence.
@@ -21,7 +31,14 @@ import traceback
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from . import APP_NAME, __version__
+if __package__ in (None, ""):
+    # Loaded as a top-level module (pywin32 PythonService.exe) or run as a
+    # script (SCM launches python.exe <this file>): make the package importable.
+    _project_root = str(Path(__file__).resolve().parent.parent)
+    if _project_root not in sys.path:
+        sys.path.insert(0, _project_root)
+
+from calsync import APP_NAME, __version__
 
 SERVICE_NAME = "CalSyncService"
 SERVICE_DISPLAY_NAME = "CalSync CalDAV Sync and Backup Service"
@@ -84,6 +101,7 @@ def _configure_service_logging(data_dir: Path) -> None:
 
 if sys.platform == "win32":
     try:
+        import pywintypes
         import servicemanager
         import win32event
         import win32service
@@ -123,8 +141,8 @@ if sys.platform == "win32":
         def _run(self):
             import uvicorn
 
-            from .api import create_app
-            from .service import AppService
+            from calsync.api import create_app
+            from calsync.service import AppService
 
             settings = load_service_settings()
             data_dir = Path(settings["data_dir"])
@@ -159,7 +177,24 @@ if sys.platform == "win32":
             self.server_thread.join(timeout=20)
             logging.getLogger("calsync.service").info("%s service stopped", APP_NAME)
 
+    def _host_as_service() -> int:
+        """Hand this process to the Service Control Manager as CalSyncService."""
+        servicemanager.Initialize()
+        servicemanager.PrepareToHostSingle(CalSyncService)
+        servicemanager.StartServiceCtrlDispatcher()
+        return 0
+
     def main() -> int:
+        if len(sys.argv) <= 1:
+            # Started without arguments: by the SCM (python.exe winservice.py)
+            # or accidentally from a console.
+            try:
+                return _host_as_service()
+            except (OSError, pywintypes.error) as exc:
+                print("CalSync 服务宿主由 Windows 服务控制管理器启动。")
+                print("安装/卸载/调试请使用: python -m calsync.winservice install|start|stop|debug")
+                print(f"详细信息: {exc}")
+                return 1
         win32serviceutil.HandleCommandLine(CalSyncService)
         return 0
 

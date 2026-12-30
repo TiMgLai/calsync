@@ -15,6 +15,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from . import python_executable as _default_python
 from .config import Account, AppConfig, Calendar, ConfigStore
 
 
@@ -45,7 +46,7 @@ def render_vdirsyncer_config(
     python_executable: str | None = None,
 ) -> str:
     cfg = cfg or store.get()
-    python_exe = python_executable or sys.executable
+    python_exe = python_executable or _default_python()
     lines: list[str] = [
         "[general]",
         f"status_path = {_j(str(store.vdirsyncer_status_dir()))}",

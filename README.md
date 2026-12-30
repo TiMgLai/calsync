@@ -328,11 +328,12 @@ powershell -ExecutionPolicy Bypass -File scripts\install-service.ps1
 # 可选参数：-Port 8765 -HostAddress 127.0.0.1 -DataDir D:\CalSyncData -StartupDelay 3 -NoStart
 ```
 
-脚本会：检查管理员权限与 Python 解释器 → 写入项目根 `service.json`（`host/port/data_dir/startup_delay`，服务每次启动读取）→ `python -m calsync.winservice --startup auto install` 注册服务 `CalSyncService` → 设为自动启动 → 通过 `sc.exe failure` 配置崩溃后 5 s / 10 s / 30 s 自动重启（计数每日重置）→ 启动服务。
+脚本会：检查管理员权限与 Python 解释器 → 写入项目根 `service.json`（`host/port/data_dir/startup_delay`，服务每次启动读取）→ 用 `New-Service` 注册服务 `CalSyncService`（`binPath` 为 `"<venv>\Scripts\python.exe" "<项目>\calsync\winservice.py"`，启动类型自动）→ 通过 `sc.exe failure` 配置崩溃后 5 s / 10 s / 30 s 自动重启（计数每日重置）→ 启动服务；若已存在旧注册会先停止并删除再重建。
 
-- 服务实现：`calsync/winservice.py` 继承 `win32serviceutil.ServiceFramework`；`SvcStartup` 中创建 `AppService` 与 `create_app()`，在后台线程运行 uvicorn `Server`，主线程每 500 ms 检查停止事件与线程存活；`SvcStop` 设置 `server.should_exit = True` 并等待线程退出。uvicorn 不安装在 Windows 服务主线程上运行，避免信号处理限制。
+- 服务实现：`calsync/winservice.py` 继承 `win32serviceutil.ServiceFramework`，无参数启动时调用 `servicemanager.Initialize() / PrepareToHostSingle() / StartServiceCtrlDispatcher()` 把自己交给服务控制管理器托管；`SvcDoRun` 中创建 `AppService` 与 `create_app()`，在后台线程运行 uvicorn `Server`，主线程每 500 ms 检查停止事件与线程存活；`SvcStop` 设置 `server.should_exit = True` 并等待线程退出。uvicorn 不在 Windows 服务主线程上运行，避免信号处理限制。
+- 为何不用 pywin32 的 `PythonService.exe` 托管：它以文件路径把宿主模块当顶层模块导入，包内相对导入会失败（`ImportError: attempted relative import with no known parent package`），导致服务启动即退出；同时该场景下 `sys.executable` 是服务桩而非解释器，子进程（vdirsyncer、密码读取）无法启动。直接由 `python.exe` 托管并让 `winservice.py` 自行修复 `sys.path` 可同时规避这两个问题；`calsync.python_executable()` 仍保留对服务桩的兜底解析。
 - 服务日志：`<data_dir>\logs\server.log`（启动/异常）与 `calsync.log`（业务日志）。
-- 修改参数后重新执行 `install-service.ps1`（会走 `winservice update` 并重启服务）。
+- 修改参数后重新执行 `install-service.ps1`（会删除旧注册、按新参数重建并重启服务）。
 - 卸载：`powershell -ExecutionPolicy Bypass -File scripts\uninstall-service.ps1`（可加 `-RemoveServiceSettings` 删除 `service.json`）；数据目录、配置、日志与备份不会被删除。
 - 常用命令：`Get-Service CalSyncService`、`Stop-Service CalSyncService`、`Start-Service CalSyncService`。
 

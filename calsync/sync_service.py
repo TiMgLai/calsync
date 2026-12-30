@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from . import python_executable
 from .config import ConfigStore, now_iso
 from .db import Database
 from .errors import OperationBusy, OperationError
@@ -90,7 +91,7 @@ class SyncEngine:
     # ------------------------------------------------------------- subprocess
     def _invoke(self, cfg_path: Path, args: list[str]) -> VdirResult:
         cmd = [
-            sys.executable, "-m", "calsync.vdirsyncer_shim", "-c", str(cfg_path), *args,
+            python_executable(), "-m", "calsync.vdirsyncer_shim", "-c", str(cfg_path), *args,
         ]
         env = os.environ.copy()
         env["PYTHONUTF8"] = "1"
