@@ -45,7 +45,10 @@
 │  ├─ uninstall-service.ps1      # 停止并移除服务（保留数据）
 │  ├─ install-task.ps1           # 备选：登录触发的计划任务（pythonw，无窗口）
 │  ├─ uninstall-task.ps1
-│  └─ start-calsync.ps1          # 桌面启动器：确保服务运行并打开网页控制台
+│  ├─ start-calsync.ps1          # 桌面启动器：确保服务运行并打开网页控制台
+│  ├─ build-demo.py              # 生成 docs/ 静态样本站（复制 web 资源 + 模拟 API）
+│  └─ demo/mock-api.js           # 样本站模拟 API：合成示例数据，拦截 /api/*
+├─ docs/                         # GitHub Pages 静态样本站（由 build-demo.py 生成）
 ├─ tests/
 │  ├─ conftest.py                # 夹具与富文本/最小/空白 ICS 样本
 │  ├─ test_ics_parser.py         # 字段映射、特殊字符、重复日程、签到、附件
@@ -419,3 +422,20 @@ powershell -ExecutionPolicy Bypass -File scripts\run.ps1
 3. 系统对该情况有显式防护：新建/编辑日历保存时若 URL 留空会弹出确认提示；同步后仍为 0 条且 URL 为空时，会在“运行日志”写入一条 `WARNING [sync] 未读取到日程` 并给出账户地址与修复建议。
 
 同类问题还包括：账户密码错误（会直接报错而非 0 条）、所选日历集合本身为空、或服务器对同步时间范围有限制（仅返回部分历史日程，需在服务端调整）。
+
+---
+
+## 8. GitHub Pages 在线样本网站
+
+仓库的 `docs/` 目录是一份可直接由 GitHub Pages 托管的**纯静态样本站**：复用真实的网页控制台资源（`calsync/web` 的 `index.html / app.js / styles.css / favicon.svg` 原样复制），在其前面加载 `scripts/demo/mock-api.js`，拦截所有 `/api/*` 请求并用浏览器内存中的**合成示例数据**响应。无需后端、无需数据库，适合作为项目展示页。
+
+- 样本数据：2 个示例账户、4 个日历（3 个启用 + 1 个停用）、28 条日程（含重复日程、RECURRENCE-ID 覆盖实例、会议室、签到、附件名、字段缺失示例）、14 条日志、4 份备份记录；全部为虚构的 `example.com` 数据，页面右下角有“样本网站 · 合成示例数据”角标。
+- 可交互能力：总览与日历热力图（默认定位今天）、列表/日历视图切换、搜索与筛选、事件详情展开、账户连接测试、读取远端日历、新建/编辑/删除账户与日历、手动同步与手动备份（约 1 秒后模拟完成并写入日志/备份记录）、备份 JSON 下载（客户端生成）、日志筛选与清空、设置保存，均仅作用于浏览器内存，刷新后恢复初始状态。
+- 生成方式（修改 `calsync/web` 或 `scripts/demo/mock-api.js` 后重新执行）：
+
+```powershell
+.\.venv\Scripts\python.exe scripts\build-demo.py
+```
+
+- 启用 GitHub Pages（一次性，需仓库管理员在网页端操作）：仓库 **Settings → Pages → Build and deployment → Source 选 “Deploy from a branch” → Branch 选 `main`、目录选 `/docs` → Save**。约 1 分钟后访问 `https://<用户名>.github.io/calsync/`。
+- 说明：`docs/` 为生成产物，已提交到仓库；`.nojekyll` 让 Pages 原样提供静态文件。模拟 API 仅在样本站加载，真实 CalSync 服务不加载 `mock-api.js`。
