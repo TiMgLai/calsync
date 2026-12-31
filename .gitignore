@@ -8,10 +8,25 @@ __pycache__/
 # CalSync runtime data (config, SQLite state, logs, synced .ics, backups)
 data/
 service.json
+# Defensive patterns: personal calendar data must never be committed
+*.log
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.ics
+backups/
+config.json
+*backup-*.json
 
 # Local scratch / verification artifacts
 scratch/
 *.png
+*.jpg
+*.jpeg
+*.webp
+*.pdf
 
 # WorkBuddy workspace metadata (personal notes, logs)
 .workbuddy/
