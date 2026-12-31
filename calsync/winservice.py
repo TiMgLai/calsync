@@ -34,7 +34,13 @@ from pathlib import Path
 if __package__ in (None, ""):
     # Loaded as a top-level module (pywin32 PythonService.exe) or run as a
     # script (SCM launches python.exe <this file>): make the package importable.
+    # When run as a script, sys.path[0] is the calsync\ package directory
+    # itself, where any module named like a stdlib module (e.g. secrets.py)
+    # would shadow the real one for third-party imports (fastapi/starlette).
+    # Drop it and put the project root first instead.
+    _script_dir = str(Path(__file__).resolve().parent)
     _project_root = str(Path(__file__).resolve().parent.parent)
+    sys.path[:] = [p for p in sys.path if os.path.normcase(os.path.abspath(p or ".")) != os.path.normcase(_script_dir)]
     if _project_root not in sys.path:
         sys.path.insert(0, _project_root)
 

@@ -25,7 +25,7 @@ from calsync.config import (
     SyncSettings,
     validate_storage_paths,
 )
-from calsync.secrets import (
+from calsync.secret_store import (
     B64_PREFIX,
     DPAPI_PREFIX,
     SecretError,

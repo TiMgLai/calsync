@@ -16,7 +16,7 @@ from pydantic import ValidationError
 from . import APP_NAME, __version__
 from .config import AccountInput, AppSettings, CalendarInput
 from .errors import AccountTestError, OperationBusy, OperationError
-from .secrets import SecretError
+from .secret_store import SecretError
 from .service import AppService
 
 WEB_DIR = Path(__file__).resolve().parent / "web"

@@ -17,7 +17,7 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 from calsync.config import ConfigStore  # noqa: E402
-from calsync.secrets import reveal_secret  # noqa: E402
+from calsync.secret_store import reveal_secret  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:

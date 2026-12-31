@@ -15,7 +15,7 @@ import httpx
 from . import __version__
 from .config import Account
 from .errors import AccountTestError
-from .secrets import reveal_secret
+from .secret_store import reveal_secret
 
 DAV = "DAV:"
 CALDAV = "urn:ietf:params:xml:ns:caldav"

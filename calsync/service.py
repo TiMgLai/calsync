@@ -28,7 +28,7 @@ from .db import Database
 from .errors import AccountTestError, OperationBusy, OperationError
 from .logstore import LogStore
 from .scheduler import SchedulerService, local_now
-from .secrets import protect_secret, protection_kind
+from .secret_store import protect_secret, protection_kind
 from .sync_service import SyncEngine
 from .vdirsyncer_config import remote_url_for
 
