@@ -1,5 +1,8 @@
 # CalSync
 
+> **在线样本网站**：<https://timgmlai.github.io/calsync/>
+> 由仓库 `docs/` 目录通过 GitHub Pages 发布的纯静态演示站，使用合成示例数据、无需后端，可直接体验全部界面与交互（详见第 8 节）。
+
 基于 [vdirsyncer](https://github.com/pimutils/vdirsyncer)（0.21.0）的 Windows 后台常驻服务：把多个 CalDAV 账户下的日历同步到本地，按计划把日程关键字段导出为带校验和的 JSON 备份，并提供一个类似 Syncthing 的无构建网页管理台。
 
 - 同步引擎：vdirsyncer CLI（通过 `calsync.vdirsyncer_shim` 启动，修复其在 Windows 上覆盖已有文件失败的问题）
@@ -437,5 +440,6 @@ powershell -ExecutionPolicy Bypass -File scripts\run.ps1
 .\.venv\Scripts\python.exe scripts\build-demo.py
 ```
 
-- 启用 GitHub Pages（一次性，需仓库管理员在网页端操作）：仓库 **Settings → Pages → Build and deployment → Source 选 “Deploy from a branch” → Branch 选 `main`、目录选 `/docs` → Save**。约 1 分钟后访问 `https://<用户名>.github.io/calsync/`。
+- 在线地址：**<https://timgmlai.github.io/calsync/>**
+- 启用 GitHub Pages（一次性，需仓库管理员在网页端操作）：仓库 **Settings → Pages → Build and deployment → Source 选 “Deploy from a branch” → Branch 选 `main`、目录选 `/docs` → Save**。约 1 分钟后上述地址生效；若访问返回 404，说明尚未启用。
 - 说明：`docs/` 为生成产物，已提交到仓库；`.nojekyll` 让 Pages 原样提供静态文件。模拟 API 仅在样本站加载，真实 CalSync 服务不加载 `mock-api.js`。
